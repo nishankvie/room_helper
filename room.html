@@ -5,19 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1e40af">
   <title>Room Helper</title>
-  <script>
-    window.tailwind = {
-      config: {
-        theme: {
-          extend: {
-            colors: {
-              brand: { DEFAULT: '#1e40af', light: '#3b82f6', dark: '#1e3a8a' }
-            }
-          }
-        }
-      }
-    }
-  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/styles.css">
 </head>
@@ -28,14 +15,14 @@
     <div class="text-6xl mb-5">🚪</div>
     <h1 class="text-2xl font-bold text-gray-800 mb-2">Room not found</h1>
     <p class="text-gray-400 text-sm mb-6">We don't recognise this room ID.</p>
-    <a href="/" class="bg-brand text-white px-6 py-3 rounded-xl font-semibold text-sm">← All rooms</a>
+    <a href="/" class="bg-blue-700 text-white px-6 py-3 rounded-xl font-semibold text-sm">← All rooms</a>
   </div>
 
   <!-- MAIN -->
   <div id="room-view" class="hidden max-w-md mx-auto">
 
     <!-- Header -->
-    <div class="bg-gradient-to-br from-brand to-blue-500 text-white px-5 pt-10 pb-6">
+    <div class="bg-gradient-to-br from-blue-900 to-blue-500 text-white px-5 pt-10 pb-6">
       <a href="/" class="inline-flex items-center gap-1 text-blue-200 text-sm font-medium mb-5">‹ All rooms</a>
       <div class="text-xs font-semibold uppercase tracking-widest text-blue-200 mb-1" id="room-floor"></div>
       <h1 class="text-2xl font-bold mb-3" id="room-name"></h1>
@@ -76,7 +63,7 @@
 
     <!-- SHARE STEPS -->
     <div id="section-share" class="hidden p-4 pb-10">
-      <button onclick="showMain()" class="flex items-center gap-1 text-brand text-sm font-medium mb-5">‹ Back</button>
+      <button onclick="showMain()" class="flex items-center gap-1 text-blue-700 text-sm font-medium mb-5">‹ Back</button>
       <div class="flex items-center gap-3 mb-5">
         <div class="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center text-xl">🖥️</div>
         <h2 class="text-xl font-bold text-gray-900">Share your screen</h2>
@@ -89,7 +76,7 @@
 
     <!-- CALL STEPS -->
     <div id="section-call" class="hidden p-4 pb-10">
-      <button onclick="showMain()" class="flex items-center gap-1 text-brand text-sm font-medium mb-5">‹ Back</button>
+      <button onclick="showMain()" class="flex items-center gap-1 text-blue-700 text-sm font-medium mb-5">‹ Back</button>
       <div class="flex items-center gap-3 mb-5">
         <div class="w-10 h-10 bg-purple-100 rounded-xl flex items-center justify-center text-xl">📹</div>
         <h2 class="text-xl font-bold text-gray-900">Start a call</h2>
@@ -102,7 +89,7 @@
 
     <!-- REPORT: Step 1 — category -->
     <div id="section-report" class="hidden p-4 pb-10">
-      <button onclick="showMain()" class="flex items-center gap-1 text-brand text-sm font-medium mb-5">‹ Back</button>
+      <button onclick="showMain()" class="flex items-center gap-1 text-blue-700 text-sm font-medium mb-5">‹ Back</button>
       <div class="flex items-center gap-3 mb-5">
         <div class="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center text-xl">🔧</div>
         <div>
@@ -115,7 +102,7 @@
 
     <!-- REPORT: Step 2 — quick fix -->
     <div id="section-quickfix" class="hidden p-4 pb-10">
-      <button onclick="showSection('report')" class="flex items-center gap-1 text-brand text-sm font-medium mb-5">‹ Change category</button>
+      <button onclick="showSection('report')" class="flex items-center gap-1 text-blue-700 text-sm font-medium mb-5">‹ Change category</button>
       <div class="bg-amber-50 border border-amber-100 rounded-2xl p-4 mb-5">
         <div class="text-xs font-bold uppercase tracking-widest text-amber-500 mb-1">Try this first</div>
         <div class="font-bold text-gray-900 text-lg" id="quickfix-title"></div>
@@ -133,7 +120,7 @@
 
     <!-- REPORT: Step 3 — note -->
     <div id="section-note" class="hidden p-4 pb-10">
-      <button onclick="showSection('quickfix')" class="flex items-center gap-1 text-brand text-sm font-medium mb-5">‹ Back</button>
+      <button onclick="showSection('quickfix')" class="flex items-center gap-1 text-blue-700 text-sm font-medium mb-5">‹ Back</button>
       <h2 class="text-xl font-bold text-gray-900 mb-1">Anything else?</h2>
       <p class="text-sm text-gray-400 mb-5" id="note-hint">Optional — add details to help IT fix it faster.</p>
       <textarea
@@ -141,10 +128,10 @@
         rows="3"
         maxlength="300"
         placeholder="e.g. the cable looks damaged"
-        class="w-full border border-gray-200 rounded-xl p-3 text-base resize-none focus:outline-none focus:ring-2 focus:ring-brand/40 mb-4 bg-white"
+        class="w-full border border-gray-200 rounded-xl p-3 text-base resize-none focus:outline-none focus:ring-2 focus:ring-blue-500/40 mb-4 bg-white"
       ></textarea>
       <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" class="hidden-honeypot" aria-hidden="true">
-      <button onclick="submitReport()" id="send-btn" class="w-full bg-brand text-white rounded-2xl py-4 font-bold text-base active:scale-[0.98] transition-transform">
+      <button onclick="submitReport()" id="send-btn" class="w-full bg-blue-700 text-white rounded-2xl py-4 font-bold text-base active:scale-[0.98] transition-transform">
         Send report to IT
       </button>
     </div>
@@ -155,12 +142,12 @@
       <h2 class="text-2xl font-bold text-gray-900 mb-2">Report sent!</h2>
       <p class="text-gray-500 text-sm mb-2">IT has been notified and will look into it.</p>
       <p class="text-gray-400 text-sm mb-8">If you need a room now, try another one.</p>
-      <button onclick="showMain()" class="text-brand font-semibold text-sm border border-brand/30 px-5 py-2.5 rounded-xl">← Back to room</button>
+      <button onclick="showMain()" class="text-blue-700 font-semibold text-sm border border-blue-200 px-5 py-2.5 rounded-xl">← Back to room</button>
     </div>
 
     <!-- ERROR -->
     <div id="section-error" class="hidden p-4 pb-10">
-      <button onclick="showMain()" class="flex items-center gap-1 text-brand text-sm font-medium mb-5">‹ Back</button>
+      <button onclick="showMain()" class="flex items-center gap-1 text-blue-700 text-sm font-medium mb-5">‹ Back</button>
       <div class="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
         <div class="text-4xl mb-3">⚠️</div>
         <h2 class="text-base font-bold text-red-800 mb-1">Couldn't send the report</h2>

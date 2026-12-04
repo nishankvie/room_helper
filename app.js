@@ -71,7 +71,7 @@ function buildStepList(containerId, steps) {
     const li = document.createElement("li");
     li.className = "flex gap-3 bg-white rounded-xl p-4 shadow-sm border border-gray-100";
     li.innerHTML = `
-      <span class="flex-shrink-0 w-7 h-7 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center">${i + 1}</span>
+      <span class="flex-shrink-0 w-7 h-7 rounded-full bg-blue-700 text-white text-xs font-bold flex items-center justify-center">${i + 1}</span>
       <span class="text-sm text-gray-700 leading-relaxed">${step}</span>
     `;
     el.appendChild(li);
