@@ -26,7 +26,12 @@ let selectedCategory = null;
 
 function init() {
   const params = new URLSearchParams(window.location.search);
-  const id = params.get("id");
+  // Try ?id= param first, then extract from /r/:id path (Vercel rewrite keeps path in browser URL)
+  let id = params.get("id");
+  if (!id) {
+    const match = window.location.pathname.match(/^\/r\/([^/]+)$/);
+    if (match) id = match[1];
+  }
 
   if (!id) {
     showNotFound();
