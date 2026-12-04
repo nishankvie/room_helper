@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR Codes — Room Helper</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f8fafc;
+      padding: 24px;
+    }
+    h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #1e40af;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-bottom: 24px;
+    }
+    .url-note {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      margin-bottom: 24px;
+      font-family: monospace;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .card {
+      background: white;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .card canvas {
+      display: block;
+      margin: 0 auto;
+    }
+    .card-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-top: 16px;
+      margin-bottom: 2px;
+    }
+    .card-floor {
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-bottom: 10px;
+    }
+    .card-cta {
+      font-size: 0.72rem;
+      color: #1e40af;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 10px;
+      width: 100%;
+      margin-top: 4px;
+    }
+    .no-print {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .btn {
+      background: #1e40af;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 18px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-ghost {
+      background: white;
+      color: #1e40af;
+      border: 1.5px solid #1e40af;
+    }
+
+    @media print {
+      body { background: white; padding: 0; }
+      .no-print { display: none !important; }
+      h1, .subtitle, .url-note { display: none; }
+      .grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 0;
+        page-break-inside: avoid;
+      }
+      .card {
+        border-radius: 0;
+        border: 1px solid #e2e8f0;
+        page-break-inside: avoid;
+        padding: 32px 24px;
+      }
+      @page {
+        size: A4;
+        margin: 10mm;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="no-print">
+    <button class="btn" onclick="window.print()">🖨️ Print</button>
+    <a href="/" class="btn btn-ghost" style="display:flex;align-items:center;text-decoration:none;">← All rooms</a>
+  </div>
+
+  <h1>Room Helper — QR Codes</h1>
+  <p class="subtitle">Print and stick one card on each meeting-room door or inside the room.</p>
+  <div id="url-note" class="url-note"></div>
+
+  <div id="card-grid" class="grid"></div>
+
+  <script src="rooms.js"></script>
+  <script>
+    const BASE_URL = window.location.origin;
+    document.getElementById("url-note").textContent = "Base URL: " + BASE_URL;
+
+    async function buildCards() {
+      const grid = document.getElementById("card-grid");
+
+      for (const room of ROOMS) {
+        const url = BASE_URL + "/r/" + room.id;
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const canvas = document.createElement("canvas");
+        await QRCode.toCanvas(canvas, url, {
+          width: 180,
+          margin: 1,
+          color: { dark: "#0f172a", light: "#ffffff" }
+        });
+
+        card.appendChild(canvas);
+
+        card.innerHTML += `
+          <div class="card-name">${room.name}</div>
+          <div class="card-floor">${room.floor}</div>
+          <div class="card-cta">Scan for help or to report a problem</div>
+        `;
+        grid.appendChild(card);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", buildCards);
+  </script>
+</body>
+</html>
