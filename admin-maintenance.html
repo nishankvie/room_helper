@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maintenance Schedule · Room Helper</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans">
+
+  <div class="max-w-lg mx-auto px-4 py-10">
+    <a href="/" class="text-blue-700 text-sm font-medium">‹ Back to Room Helper</a>
+
+    <div class="mt-5 mb-8">
+      <h1 class="text-2xl font-bold text-gray-900">Maintenance Schedule</h1>
+      <p class="text-gray-500 text-sm mt-1">Mark a room as offline. Users scanning that room's QR will see a maintenance notice instead.</p>
+    </div>
+
+    <!-- Current status -->
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-6">
+      <h2 class="font-semibold text-gray-700 text-sm uppercase tracking-widest mb-4">Current Status</h2>
+      <div id="status-list" class="space-y-3"></div>
+    </div>
+
+    <!-- Schedule form -->
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+      <h2 class="font-semibold text-gray-700 text-sm uppercase tracking-widest mb-4">Schedule Maintenance</h2>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Room</label>
+          <select id="f-room" class="w-full border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/40">
+            <option value="danube">Danube Room</option>
+            <option value="prater">Prater Room</option>
+            <option value="kahlenberg">Kahlenberg Room</option>
+            <option value="phonebooth">Phone Booth</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Reason</label>
+          <input id="f-reason" type="text" placeholder="e.g. AV system replacement" class="w-full border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/40">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Back online by</label>
+          <input id="f-until" type="datetime-local" class="w-full border border-gray-200 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/40">
+        </div>
+        <button onclick="scheduleMaintenance()" class="w-full bg-amber-500 text-white rounded-xl py-3 font-semibold text-sm active:scale-[0.98] transition-transform">
+          Mark as under maintenance
+        </button>
+      </div>
+    </div>
+
+    <p class="text-xs text-gray-400 text-center mt-6">Changes are saved in this browser. To share with others, update <code>maintenance.js</code> in the repo.</p>
+  </div>
+
+  <script src="/rooms.js"></script>
+  <script src="/maintenance.js"></script>
+  <script>
+    const LOCAL_KEY = "room_helper_maintenance";
+
+    function getSchedule() {
+      try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || "[]"); } catch { return []; }
+    }
+
+    function saveSchedule(arr) {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(arr));
+    }
+
+    function renderStatus() {
+      const list = document.getElementById("status-list");
+      const schedule = getSchedule();
+      const now = new Date();
+
+      list.innerHTML = "";
+      ROOMS.forEach(room => {
+        const entry = schedule.find(m => m.roomId === room.id && m.active && new Date(m.until) > now);
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between p-3 rounded-xl " + (entry ? "bg-amber-50 border border-amber-100" : "bg-gray-50");
+        const until = entry ? new Date(entry.until) : null;
+        row.innerHTML = `
+          <div>
+            <div class="font-medium text-sm text-gray-900">${room.name}</div>
+            ${entry
+              ? `<div class="text-xs text-amber-600 mt-0.5">🚧 ${entry.reason} · until ${until.toLocaleDateString([], {month:"short",day:"numeric"})}</div>`
+              : `<div class="text-xs text-green-600 mt-0.5">✓ Available</div>`
+            }
+          </div>
+          ${entry
+            ? `<button onclick="clearMaintenance('${room.id}')" class="text-xs text-red-500 font-semibold border border-red-200 rounded-lg px-3 py-1.5">Clear</button>`
+            : ""
+          }
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function scheduleMaintenance() {
+      const roomId = document.getElementById("f-room").value;
+      const reason = document.getElementById("f-reason").value.trim();
+      const until = document.getElementById("f-until").value;
+
+      if (!reason || !until) {
+        alert("Please fill in both the reason and the return date.");
+        return;
+      }
+
+      const schedule = getSchedule().filter(m => m.roomId !== roomId);
+      schedule.push({ roomId, reason, until: new Date(until).toISOString(), active: true });
+      saveSchedule(schedule);
+      renderStatus();
+      document.getElementById("f-reason").value = "";
+      document.getElementById("f-until").value = "";
+    }
+
+    function clearMaintenance(roomId) {
+      const schedule = getSchedule().map(m =>
+        m.roomId === roomId ? { ...m, active: false } : m
+      );
+      saveSchedule(schedule);
+      renderStatus();
+    }
+
+    renderStatus();
+  </script>
+</body>
+</html>

@@ -61,6 +61,18 @@ function init() {
   buildStepList("call-steps", currentRoom.callSteps);
   buildCategoryButtons();
 
+  // Check maintenance
+  const maint = getRoomMaintenance(currentRoom.id);
+  if (maint) {
+    document.getElementById("maintenance-banner").classList.remove("hidden");
+    document.getElementById("maintenance-reason").textContent = maint.reason;
+    const until = new Date(maint.until);
+    document.getElementById("maintenance-until").textContent =
+      "Back online: " + until.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" }) +
+      " at " + until.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    document.getElementById("main-tiles").classList.add("hidden");
+  }
+
   document.getElementById("room-view").classList.remove("hidden");
   document.getElementById("room-view").classList.add("flex", "flex-col");
 }
