@@ -201,7 +201,7 @@ function showNotFound() {
   document.getElementById("not-found").classList.add("flex");
 }
 
-const SECTIONS = ["share", "call", "report", "quickfix", "note", "confirm", "error"];
+const SECTIONS = ["share", "call", "report", "quickfix", "note", "confirm", "error", "history"];
 
 function showSection(name) {
   SECTIONS.forEach(s => {
@@ -218,6 +218,72 @@ function showMain() {
   });
   document.getElementById("main-tiles").classList.remove("hidden");
   window.scrollTo(0, 0);
+}
+
+function loadHistory() {
+  showSection("history");
+  const list = document.getElementById("history-list");
+  const loading = document.getElementById("history-loading");
+  const empty = document.getElementById("history-empty");
+  const err = document.getElementById("history-error");
+
+  list.innerHTML = "";
+  loading.classList.remove("hidden");
+  empty.classList.add("hidden");
+  err.classList.add("hidden");
+
+  const STATUS_COLORS = {
+    "open":          "bg-red-100 text-red-700",
+    "in progress":   "bg-yellow-100 text-yellow-700",
+    "fixed":         "bg-green-100 text-green-700",
+    "self-resolved": "bg-green-100 text-green-700"
+  };
+
+  function timeAgo(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    if (isNaN(d)) return "";
+    const mins = Math.round((Date.now() - d) / 60000);
+    if (mins < 1) return "just now";
+    if (mins < 60) return mins + "m ago";
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return hrs + "h ago";
+    return Math.floor(hrs / 24) + "d ago";
+  }
+
+  if (APPS_SCRIPT_URL === "YOUR_APPS_SCRIPT_URL_HERE") {
+    loading.classList.add("hidden");
+    empty.classList.remove("hidden");
+    return;
+  }
+
+  fetch(APPS_SCRIPT_URL + "?room=" + currentRoom.id)
+    .then(r => r.json())
+    .then(json => {
+      loading.classList.add("hidden");
+      if (!json.ok || !json.history || json.history.length === 0) {
+        empty.classList.remove("hidden");
+        return;
+      }
+      json.history.forEach(r => {
+        const color = STATUS_COLORS[r.status] || "bg-gray-100 text-gray-600";
+        const item = document.createElement("div");
+        item.className = "bg-white rounded-xl border border-gray-100 shadow-sm p-4";
+        item.innerHTML = `
+          <div class="flex items-start justify-between gap-2 mb-1">
+            <span class="font-medium text-gray-900 text-sm">${r.category}</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0 ${color}">${r.status}</span>
+          </div>
+          ${r.note ? `<div class="text-xs text-gray-500 mb-1">${r.note}</div>` : ""}
+          <div class="text-xs text-gray-400">${timeAgo(r.timestamp)}</div>
+        `;
+        list.appendChild(item);
+      });
+    })
+    .catch(() => {
+      loading.classList.add("hidden");
+      err.classList.remove("hidden");
+    });
 }
 
 document.addEventListener("DOMContentLoaded", init);

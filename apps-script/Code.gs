@@ -44,7 +44,7 @@ function doGet(e) {
     var ts = row[0];
 
     if (ALLOWED_ROOMS.indexOf(room) === -1) continue;
-    if (roomStatus[room].status !== "clear") continue; // already found one
+    if (roomStatus[room].status !== "clear") continue;
 
     if (status === "open" || status === "in progress") {
       roomStatus[room].status = status;
@@ -52,6 +52,24 @@ function doGet(e) {
       roomStatus[room].note = note;
       roomStatus[room].timestamp = ts ? ts.toString() : "";
     }
+  }
+
+  // If ?room= param given, return last 5 reports for that room
+  var roomFilter = e && e.parameter && e.parameter.room;
+  if (roomFilter) {
+    if (ALLOWED_ROOMS.indexOf(roomFilter) === -1) {
+      return ContentService.createTextOutput(JSON.stringify({ ok: false, error: "Unknown room" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var history = [];
+    for (var j = data.length - 1; j >= 1 && history.length < 5; j--) {
+      var r = data[j];
+      if (r[1] === roomFilter) {
+        history.push({ timestamp: r[0] ? r[0].toString() : "", category: r[2], note: r[3], status: r[4] });
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, history: history }))
+      .setMimeType(ContentService.MimeType.JSON);
   }
 
   var result = ALLOWED_ROOMS.map(function(id) { return roomStatus[id]; });
