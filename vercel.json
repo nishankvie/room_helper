@@ -1,5 +1,6 @@
 {
   "rewrites": [
-    { "source": "/r/:id", "destination": "/room.html?id=:id" }
+    { "source": "/r/:id", "destination": "/room.html?id=:id" },
+    { "source": "/status", "destination": "/status.html" }
   ]
 }

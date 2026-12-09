@@ -9,16 +9,63 @@ var ALLOWED_CATEGORIES = [
   "Other"
 ];
 
+var ROOM_NAMES = {
+  "danube": "Danube Room",
+  "prater": "Prater Room",
+  "kahlenberg": "Kahlenberg Room",
+  "phonebooth": "Phone Booth"
+};
+
+var ROOM_FLOORS = {
+  "danube": "2nd floor",
+  "prater": "3rd floor",
+  "kahlenberg": "4th floor",
+  "phonebooth": "2nd floor"
+};
+
+// GET — returns current status for all rooms (used by status board)
+function doGet(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Reports");
+  var data = sheet.getDataRange().getValues();
+
+  // Find the most recent open/in-progress report per room
+  var roomStatus = {};
+  ALLOWED_ROOMS.forEach(function(id) {
+    roomStatus[id] = { id: id, name: ROOM_NAMES[id], floor: ROOM_FLOORS[id], status: "clear", category: "", note: "", timestamp: "" };
+  });
+
+  // Walk rows bottom-up, pick the latest active report per room
+  for (var i = data.length - 1; i >= 1; i--) {
+    var row = data[i];
+    var room = row[1];
+    var category = row[2];
+    var note = row[3];
+    var status = row[4];
+    var ts = row[0];
+
+    if (ALLOWED_ROOMS.indexOf(room) === -1) continue;
+    if (roomStatus[room].status !== "clear") continue; // already found one
+
+    if (status === "open" || status === "in progress") {
+      roomStatus[room].status = status;
+      roomStatus[room].category = category;
+      roomStatus[room].note = note;
+      roomStatus[room].timestamp = ts ? ts.toString() : "";
+    }
+  }
+
+  var result = ALLOWED_ROOMS.map(function(id) { return roomStatus[id]; });
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, rooms: result }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// POST — append a new report row
 function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
 
-    // Honeypot check
-    if (data.website && data.website.trim() !== "") {
-      return ok();
-    }
+    if (data.website && data.website.trim() !== "") return ok();
 
-    // Validate required fields
     if (!data.room || !data.category) return error("Missing fields");
     if (ALLOWED_ROOMS.indexOf(data.room) === -1) return error("Unknown room");
     if (ALLOWED_CATEGORIES.indexOf(data.category) === -1) return error("Unknown category");
@@ -27,23 +74,7 @@ function doPost(e) {
     var status = data.status === "self-resolved" ? "self-resolved" : "open";
 
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Reports");
-    sheet.appendRow([
-      new Date(),
-      data.room,
-      data.category,
-      note,
-      status,
-      "",
-      ""
-    ]);
-
-    // Optional: email IT on new open reports
-    // if (status === "open") {
-    //   MailApp.sendEmail("it@youroffice.example", "New room report: " + data.room,
-    //     "Room: " + data.room + "\nCategory: " + data.category + "\nNote: " + note +
-    //     "\n\nSee the sheet: https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID"
-    //   );
-    // }
+    sheet.appendRow([new Date(), data.room, data.category, note, status, "", ""]);
 
     return ok();
   } catch (err) {
