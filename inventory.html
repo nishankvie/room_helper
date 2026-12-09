@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Device Inventory · Room Helper</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans">
+
+  <!-- Header -->
+  <div class="bg-gradient-to-br from-blue-900 to-blue-500 text-white px-5 pt-10 pb-6">
+    <div class="max-w-2xl mx-auto">
+      <a href="/" class="text-blue-200 text-sm font-medium mb-5 inline-block">‹ Room Helper</a>
+      <h1 class="text-2xl font-bold mb-1">Device Inventory</h1>
+      <p class="text-blue-100 text-sm">All AV equipment across meeting rooms.</p>
+    </div>
+  </div>
+
+  <div class="max-w-2xl mx-auto px-4 py-6 pb-16">
+
+    <!-- Summary bar -->
+    <div class="grid grid-cols-3 gap-3 mb-8">
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 text-center">
+        <div class="text-2xl font-bold text-gray-900" id="count-total">—</div>
+        <div class="text-xs text-gray-400 mt-0.5">Total devices</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 text-center">
+        <div class="text-2xl font-bold text-green-600" id="count-ok">—</div>
+        <div class="text-xs text-gray-400 mt-0.5">Recently checked</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 text-center">
+        <div class="text-2xl font-bold text-amber-500" id="count-stale">—</div>
+        <div class="text-xs text-gray-400 mt-0.5">Check overdue</div>
+      </div>
+    </div>
+
+    <!-- Room filter -->
+    <div class="flex gap-2 mb-5 overflow-x-auto pb-1">
+      <button onclick="filterRoom('all')" id="filter-all" class="filter-btn active-filter flex-shrink-0 text-xs font-semibold px-4 py-2 rounded-full bg-blue-700 text-white">All rooms</button>
+      <button onclick="filterRoom('danube')" id="filter-danube" class="filter-btn flex-shrink-0 text-xs font-semibold px-4 py-2 rounded-full bg-white border border-gray-200 text-gray-600">Danube</button>
+      <button onclick="filterRoom('prater')" id="filter-prater" class="filter-btn flex-shrink-0 text-xs font-semibold px-4 py-2 rounded-full bg-white border border-gray-200 text-gray-600">Prater</button>
+      <button onclick="filterRoom('kahlenberg')" id="filter-kahlenberg" class="filter-btn flex-shrink-0 text-xs font-semibold px-4 py-2 rounded-full bg-white border border-gray-200 text-gray-600">Kahlenberg</button>
+      <button onclick="filterRoom('phonebooth')" id="filter-phonebooth" class="filter-btn flex-shrink-0 text-xs font-semibold px-4 py-2 rounded-full bg-white border border-gray-200 text-gray-600">Phone Booth</button>
+    </div>
+
+    <!-- Device list -->
+    <div id="device-list" class="space-y-3"></div>
+
+  </div>
+
+  <!-- DEVICE DETAIL MODAL -->
+  <div id="modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-xl">
+      <div class="p-5 border-b border-gray-100 flex items-start justify-between">
+        <div>
+          <div class="text-xs text-gray-400 font-mono mb-0.5" id="modal-tag"></div>
+          <h3 class="font-bold text-gray-900 text-lg" id="modal-name"></h3>
+          <div class="text-sm text-gray-500" id="modal-brand"></div>
+        </div>
+        <button onclick="closeModal()" class="text-gray-400 text-2xl leading-none mt-1">×</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="flex justify-between text-sm">
+          <span class="text-gray-500">Room</span>
+          <span class="font-medium text-gray-900" id="modal-room"></span>
+        </div>
+        <div class="flex justify-between text-sm">
+          <span class="text-gray-500">Type</span>
+          <span class="font-medium text-gray-900" id="modal-type"></span>
+        </div>
+        <div class="flex justify-between text-sm">
+          <span class="text-gray-500">Last checked</span>
+          <span class="font-medium" id="modal-checked"></span>
+        </div>
+      </div>
+      <div class="p-5 pt-0 space-y-2.5">
+        <button onclick="markChecked()" class="w-full bg-green-600 text-white rounded-xl py-3 font-semibold text-sm active:scale-[0.98] transition-transform">
+          ✓ Mark as checked today
+        </button>
+        <a id="modal-report-link" href="#" class="block w-full text-center bg-red-50 text-red-600 border border-red-100 rounded-xl py-3 font-semibold text-sm active:scale-[0.98] transition-transform">
+          Report this device as broken
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script src="/rooms.js"></script>
+  <script src="/inventory.js"></script>
+  <script>
+    const ROOM_NAMES = { danube: "Danube Room", prater: "Prater Room", kahlenberg: "Kahlenberg Room", phonebooth: "Phone Booth" };
+    const STALE_DAYS = 30;
+    let currentFilter = "all";
+    let modalDevice = null;
+    // Track IT check-ins in localStorage
+    const CHECKS_KEY = "room_helper_checks";
+
+    function getChecks() {
+      try { return JSON.parse(localStorage.getItem(CHECKS_KEY) || "{}"); } catch { return {}; }
+    }
+
+    function getLastChecked(device) {
+      const checks = getChecks();
+      return checks[device.id] || device.lastChecked;
+    }
+
+    function buildSummary() {
+      let total = 0, ok = 0, stale = 0;
+      for (const roomId in INVENTORY) {
+        INVENTORY[roomId].forEach(d => {
+          total++;
+          const days = daysSinceChecked(getLastChecked(d));
+          if (days <= STALE_DAYS) ok++; else stale++;
+        });
+      }
+      document.getElementById("count-total").textContent = total;
+      document.getElementById("count-ok").textContent = ok;
+      document.getElementById("count-stale").textContent = stale;
+    }
+
+    function renderDevices() {
+      const list = document.getElementById("device-list");
+      list.innerHTML = "";
+
+      const rooms = currentFilter === "all" ? Object.keys(INVENTORY) : [currentFilter];
+
+      rooms.forEach(roomId => {
+        const devices = INVENTORY[roomId];
+        if (!devices || devices.length === 0) return;
+
+        const header = document.createElement("div");
+        header.className = "text-xs font-bold uppercase tracking-widest text-gray-400 px-1 mt-4 mb-2";
+        header.textContent = ROOM_NAMES[roomId];
+        list.appendChild(header);
+
+        devices.forEach(device => {
+          const lastChecked = getLastChecked(device);
+          const days = daysSinceChecked(lastChecked);
+          const isStale = days > STALE_DAYS;
+          const icon = TYPE_ICONS[device.type] || "📦";
+
+          const card = document.createElement("div");
+          card.className = "bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-4 cursor-pointer active:scale-[0.98] transition-transform";
+          card.onclick = () => openModal(device, roomId);
+          card.innerHTML = `
+            <div class="w-11 h-11 ${isStale ? 'bg-amber-50' : 'bg-blue-50'} rounded-xl flex items-center justify-center text-xl flex-shrink-0">${icon}</div>
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold text-gray-900 text-sm">${device.name}</div>
+              <div class="text-xs text-gray-400 mt-0.5">${device.brand} ${device.model} · <span class="font-mono">${device.assetTag}</span></div>
+            </div>
+            <div class="text-right flex-shrink-0">
+              <div class="text-xs font-semibold ${isStale ? 'text-amber-500' : 'text-green-600'}">${isStale ? '⚠ Overdue' : '✓ OK'}</div>
+              <div class="text-xs text-gray-400 mt-0.5">${days}d ago</div>
+            </div>
+          `;
+          list.appendChild(card);
+        });
+      });
+    }
+
+    function filterRoom(roomId) {
+      currentFilter = roomId;
+      document.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.classList.remove("bg-blue-700", "text-white");
+        btn.classList.add("bg-white", "border", "border-gray-200", "text-gray-600");
+      });
+      const active = document.getElementById("filter-" + roomId);
+      active.classList.add("bg-blue-700", "text-white");
+      active.classList.remove("bg-white", "border", "border-gray-200", "text-gray-600");
+      renderDevices();
+    }
+
+    function openModal(device, roomId) {
+      modalDevice = { ...device, roomId };
+      const lastChecked = getLastChecked(device);
+      const days = daysSinceChecked(lastChecked);
+      const isStale = days > STALE_DAYS;
+
+      document.getElementById("modal-tag").textContent = device.assetTag;
+      document.getElementById("modal-name").textContent = device.name;
+      document.getElementById("modal-brand").textContent = device.brand + " " + device.model;
+      document.getElementById("modal-room").textContent = ROOM_NAMES[roomId];
+      document.getElementById("modal-type").textContent = device.type;
+      document.getElementById("modal-checked").textContent = days + " days ago";
+      document.getElementById("modal-checked").className = "font-medium " + (isStale ? "text-amber-500" : "text-green-600");
+      document.getElementById("modal-report-link").href = "/r/" + roomId;
+      document.getElementById("modal").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("modal").classList.add("hidden");
+      modalDevice = null;
+    }
+
+    function markChecked() {
+      if (!modalDevice) return;
+      const checks = getChecks();
+      checks[modalDevice.id] = new Date().toISOString().split("T")[0];
+      localStorage.setItem(CHECKS_KEY, JSON.stringify(checks));
+      closeModal();
+      buildSummary();
+      renderDevices();
+    }
+
+    // Close modal on backdrop click
+    document.getElementById("modal").addEventListener("click", function(e) {
+      if (e.target === this) closeModal();
+    });
+
+    buildSummary();
+    renderDevices();
+  </script>
+</body>
+</html>
